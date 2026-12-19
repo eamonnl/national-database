@@ -153,7 +153,7 @@ public class ImportRaceEntriesHandler implements MenuHandler {
                     && !lookup.getUnmatchedRiders().isEmpty()) {
                 System.out.printf("%n  WARNING: %d rider(s) not found in division file — assigned %s (manual assignment required):%n",
                         lookup.getUnmatchedRiders().size(),
-                        com.bmxireland.nationaldb.model.ClubDivision.D0);
+                        lookup.unassignedName());
                 for (String name : lookup.getUnmatchedRiders()) {
                     System.out.printf("    %s%n", name);
                 }
@@ -197,9 +197,10 @@ public class ImportRaceEntriesHandler implements MenuHandler {
         }
 
         try {
-            Map<String, String> divisionMap = abilityDivisionLoader.loadDivisionMap(divisionFilePath);
-            System.out.printf("  Loaded %d riders from division file.%n", divisionMap.size());
-            return new DivisionLookupClassStrategy(divisionMap);
+            AbilityDivisionLoader.AbilityDivisions divisions = abilityDivisionLoader.loadDivisions(divisionFilePath);
+            System.out.printf("  Loaded %d riders and %d divisions from division file.%n",
+                    divisions.riderDivisions().size(), divisions.divisionNames().size());
+            return new DivisionLookupClassStrategy(divisions.riderDivisions(), divisions.divisionNames());
         } catch (IOException e) {
             System.err.println("  ERROR: Could not read division file: " + e.getMessage());
             log.error("Failed to load division file: {}", divisionFilePath, e);

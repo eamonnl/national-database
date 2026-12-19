@@ -8,16 +8,16 @@ import java.util.List;
 import java.util.Map;
 
 import com.bmxireland.nationaldb.model.BookingEntry;
-import com.bmxireland.nationaldb.model.ClubDivision;
 import com.bmxireland.nationaldb.model.Member;
 
 /**
  * Ability-based class strategy that looks up each rider's division in a pre-loaded
  * name → division-code map (sourced from the club's ability-based division spreadsheet).
+ * Division codes are turned into display names using the spreadsheet's "Division Names" sheet.
  *
  * <p>Name matching normalises both sides by stripping non-alphanumeric characters and
  * uppercasing, then tries the EventMaster booking name first, followed by the member
- * database name. Riders not found in the map fall back to {@link ClubDivision#D7} and
+ * database name. Riders not found in the map fall back to the Unassigned division (D0) and
  * are recorded so a warning can be printed after the export.</p>
  *
  * <p>This class is instantiated per import run (not a Spring bean) so it can safely
@@ -25,18 +25,34 @@ import com.bmxireland.nationaldb.model.Member;
  */
 public class DivisionLookupClassStrategy implements RaceClassStrategy {
 
+    /** Masters race in this class; it is not an ability division so is not in the spreadsheet. */
+    static final String MASTERS_CLASS = "Rhythm Masters";
+    static final String UNASSIGNED_CODE = "D0";
+
     private final Map<String, String> divisionMap;
+    private final Map<String, String> divisionNames;
     private final List<String> unmatchedRiders = new ArrayList<>();
 
-    public DivisionLookupClassStrategy(Map<String, String> divisionMap) {
+    public DivisionLookupClassStrategy(Map<String, String> divisionMap, Map<String, String> divisionNames) {
         this.divisionMap = divisionMap;
+        this.divisionNames = divisionNames;
+    }
+
+    /** Display name for a division code, or the code itself if the spreadsheet doesn't define it. */
+    public String divisionName(String code) {
+        return divisionNames.getOrDefault(code.trim().toUpperCase(), code.trim());
+    }
+
+    /** Display name of the division unmatched riders are placed in. */
+    public String unassignedName() {
+        return divisionNames.getOrDefault(UNASSIGNED_CODE, "Unassigned");
     }
 
     @Override
     public ClassResolution resolve(BookingEntry entry, Member member) {
         // Masters (over 29) always race in M1 (Rhythm Masters) regardless of club ability divisions
         if (isMaster(entry, member)) {
-            return new ClassResolution(ClubDivision.M1.divisionName(), null);
+            return new ClassResolution(MASTERS_CLASS, null);
         }
 
         // Try EventMaster name first, then member database name
@@ -46,15 +62,12 @@ public class DivisionLookupClassStrategy implements RaceClassStrategy {
         }
 
         if (division != null) {
-            String className = ClubDivision.fromCode(division)
-                    .map(ClubDivision::divisionName)
-                    .orElse(division);
-            return new ClassResolution(className, null);
+            return new ClassResolution(divisionName(division), null);
         }
 
         String displayName = (entry.firstName() + " " + entry.lastName()).trim();
         unmatchedRiders.add(displayName);
-        return new ClassResolution(ClubDivision.D0.divisionName(), null);
+        return new ClassResolution(unassignedName(), null);
     }
 
     /** Riders aged this many years or more (current year minus birth year) race Rhythm Masters. */

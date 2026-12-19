@@ -231,17 +231,7 @@ Riders not found in the division file are assigned **Unassigned (D0)** and liste
 
 **Club divisions**
 
-| Code | Name |
-|------|------|
-| D0 | Unassigned |
-| D1 | Airborne Aces |
-| D2 | Corner Commanders |
-| D3 | Chain Breakers |
-| D4 | Gate Crushers |
-| D5 | Intermaniacs |
-| D6 | Speed Squad |
-| D7 | Mini Shredders |
-| M1 | Rhythm Masters |
+Division names are read from the **Division Names** sheet of the ability-based division spreadsheet (column A = code, column B = name), so new divisions only need adding there. A code missing from that sheet is written to the CSV as-is. Two classes are fixed in code: unmatched riders go to the sheet's `D0` (default "Unassigned"), and anyone aged 30+ races **Rhythm Masters**.
 
 **Sqorz club list**
 
@@ -345,7 +335,6 @@ src/main/java/com/bmxireland/nationaldb/
 │   └── RegistrationFormatConfig.java  — CI import column-name configuration (@ConfigurationProperties)
 ├── model/
 │   ├── BookingEntry.java              — EventMaster booking record
-│   ├── ClubDivision.java              — Ability-based club divisions enum (D0–M1)
 │   ├── Member.java                    — Member record model
 │   ├── RegistrationEntry.java         — Cycling Ireland import record
 │   └── SqorzClub.java                 — Sqorz timing-system club record
